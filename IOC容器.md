@@ -49,28 +49,35 @@
    CPtr a = appCtx->getBean<C>("c");   // 这里真正获取的类型是C
    ```
    这里只是说明MC_TYPELIST宏，getBean的参数并没有具体说明，更详细的代码可以参考[博客](https://)或者Examples中的IocTest项目。代码中的MC_STATIC宏在[其他功能](#静态代码块)中可以找到
-4. IOC容器提供了三个宏来提供额外的功能
+4. IOC容器提供了四个宏来提供额外的功能
    - MC_BEAN_START：
       ```
       Q_INVOKABLE               // 该函数必须优先被该宏标记为元对象可以调用的函数
       MC_BEAN_START             // 
       void start() noexcept;    // 函数名可以随便起
       ```
-      如果一个对象从IOC容器中读取，并且该对象中存在上面这种被MC_BEAN_START标记的函数，那么该函数将会在该对象的构造函数调用完成之后被立即调用。
+      如果一个对象从IOC容器中读取，并且该对象中存在上面这种被MC_BEAN_START标记的函数，那么该函数将会在该对象的构造函数调用完成之后被立即调用。注意：该函数的调用线程为调用getBean/refresh的线程，和对象本身的生存线程无关。
    - MC_BEAN_FINISHED：
       ```
       Q_INVOKABLE
       MC_BEAN_FINISHED
       void end() noexcept;
       ```
-      同理，该函数将会在该对象的所有属性全部注入完成之后调用
+      同理，该函数将会在该对象的所有属性全部注入完成之后调用。注意：该函数的调用线程为调用getBean/refresh的线程，和对象本身的生存线程无关。  
    - MC_THREAD_FINISHED：
       ```
       Q_INVOKABLE
       MC_THREAD_FINISHED
       void threadEnd() noexcept;
       ```
-      注意：该函数不一定会调用，appCtx->getBean方法的第二个参数可以传入一个对象的生存线程，只有当传入的线程和IOC容器中的对象的线程不一致时，该函数才会被调用
+      注意：该函数不一定会调用，appCtx->getBean方法的第二个参数可以传入一个对象的生存线程，只有当传入的线程和IOC容器中的对象的线程不一致时，该函数才会被调用。注意：该函数的调用线程为调用getBean/refresh的线程，和传入的的生存线程无关。
+   - MC_ALL_FINISHED：
+      ```
+      Q_INVOKABLE
+      MC_ALL_FINISHED
+      void allFinished() noexcept;
+      ```
+      上面三个宏你都可以不使用，仅仅只使用此宏即可满足所有需求。该函数将会在对象的所有构造操作完成之后调用，并且调用线程为对象的生存线程。即：如果调用getBean时没有传入生存线程，那么将使用Qt::DirectConnection的方式调用；如果传入了生存线程，但是该线程没有调用start函数启动的话，将会使用Qt::QueuedConnection方式调用，并且会给出相应的提示信息；如果传入了生存线程，并且已经调用start函数启动了的话，将会使用Qt::BlockingQueuedConnection的方式调用。
    - 这里有一个注意点，由于QT元对象的限制，如果标记的函数是一个虚函数，那么virtual必须放在Q_INVOKABLE之前，也就是说Q_INVOKABLE或者MC_BEAN_START等tag必须在函数的返回值前才能被识别：
      ```
      Q_INVOKABLE
@@ -84,6 +91,7 @@
      MC_BEAN_FINISHED
      void end() noexcept;
      ```
+      由于Q_GADGET没有生存线程的概念，所以它只能使用第一二种类型的函数，Q_OBJECT可以使用所有4中类型。
 5. 
 ## 注意事项
 - 不能存在一样的bean name，如果存在，则只会保留最后一个。在XML文件中最后面的为最后一个，但是用声明式方法时无法确保先后

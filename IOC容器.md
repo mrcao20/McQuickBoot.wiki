@@ -50,28 +50,28 @@
    ```
    这里只是说明MC_INTERFACES宏，getBean的参数并没有具体说明，更详细的代码可以参考[博客](https://blog.csdn.net/m0_37989747/article/details/107660405?spm=1001.2014.3001.5501)或者Examples中的IocTest项目。代码中的MC_STATIC宏在[其他功能](#静态代码块)中可以找到
 4. IOC容器提供了四个宏来提供额外的功能
-   - MC_BEAN_START：
+   - MC_STARTED：
       ```
       Q_INVOKABLE               // 该函数必须优先被该宏标记为元对象可以调用的函数
       MC_STARTED             // 
       void start() noexcept;    // 函数名可以随便起
       ```
       如果一个对象从IOC容器中读取，并且该对象中存在上面这种被MC_STARTED标记的函数，那么该函数将会在该对象的构造函数调用完成之后被立即调用。注意：该函数的调用线程为调用getBean/refresh的线程，和对象本身的生存线程无关。
-   - MC_BEAN_FINISHED：
+   - MC_FINISHED：
       ```
       Q_INVOKABLE
       MC_FINISHED
       void end() noexcept;
       ```
       同理，该函数将会在该对象的所有属性全部注入完成之后调用。注意：该函数的调用线程为调用getBean/refresh的线程，和对象本身的生存线程无关。  
-   - MC_THREAD_FINISHED：
+   - MC_THREAD_MOVED：
       ```
       Q_INVOKABLE
       MC_THREAD_MOVED
       void threadEnd() noexcept;
       ```
       注意：该函数不一定会调用，appCtx->getBean方法的第二个参数可以传入一个对象的生存线程，只有当传入的线程和IOC容器中的对象的线程不一致时，该函数才会被调用。注意：该函数的调用线程为调用getBean/refresh的线程，和传入的的生存线程无关。
-   - MC_ALL_FINISHED：
+   - MC_COMPLETE：
       ```
       Q_INVOKABLE
       MC_COMPLETE
